@@ -1,0 +1,41 @@
+# Signing credentials: never commit these (they live in GitHub Actions secrets)
+key.properties
+*.jks
+*.keystore
+
+# Firebase config (restored from the GOOGLE_SERVICES_JSON secret in CI)
+google-services.json
+android/app/google-services.json
+
+# Build output
+/build/
+*.apk
+*.aab
+*.zip
+
+# Flutter / Dart tooling
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+
+# Android local/generated
+android/.gradle/
+android/local.properties
+android/key.properties
+android/app/*.jks
+android/app/*.keystore
+android/captures/
+
+# iOS generated
+ios/Flutter/ephemeral/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+
+# Misc
+*.pyc
+.DS_Store
+.idea/
+*.iml

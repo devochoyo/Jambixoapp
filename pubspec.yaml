@@ -1,0 +1,28 @@
+name: Jambixo
+description: A JAMB Practice Offline App.
+publish_to: 'none'
+version: 1.0.6+24
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  google_fonts: ^8.2.0
+  math_expressions: ^3.1.0
+  google_mobile_ads: ^5.1.0
+  firebase_core: ^4.12.1
+  firebase_analytics: ^12.4.5
+  in_app_purchase: ^3.3.0
+  shared_preferences: ^2.5.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo.png

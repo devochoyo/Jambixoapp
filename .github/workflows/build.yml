@@ -1,0 +1,178 @@
+name: Jambixo Signed Android Build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+# Only one build per ref at a time; a newer push cancels the older run.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GRADLE_OPTS: "-Dorg.gradle.vfs.watch=false"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.7'
+          channel: stable
+          cache: true
+
+      # Cap Gradle's heap for the runner (the project default is 8G, too high
+      # for smaller runners). ~/.gradle/gradle.properties overrides the project's.
+      - name: Tune Gradle memory
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError" >> ~/.gradle/gradle.properties
+
+      # Decodes the keystore into RUNNER_TEMP (outside the repo, never uploaded)
+      # and checks it opens with the given password and contains the alias.
+      # Passwords are only handed to later steps through their own `env:` blocks.
+      - name: Restore keystore from GitHub secrets
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for v in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Missing GitHub secret $v (Settings > Secrets and variables > Actions)"
+              exit 1
+            fi
+          done
+
+          KS="$RUNNER_TEMP/release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KS"
+          chmod 600 "$KS"
+
+          if ! keytool -list -keystore "$KS" -alias "$ANDROID_KEY_ALIAS" \
+               -storepass:env ANDROID_KEYSTORE_PASSWORD > /dev/null 2>&1; then
+            echo "::error::Keystore could not be opened. Check ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS."
+            exit 1
+          fi
+
+          echo "ANDROID_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
+          echo "[OK] keystore restored and verified"
+
+      # Writes android/app/google-services.json from a secret and checks it is
+      # valid JSON for this app's package name.
+      - name: Restore Firebase config from GitHub secrets
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::Missing GitHub secret GOOGLE_SERVICES_JSON (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          if ! python3 - <<'PY'
+          import json, sys
+          try:
+              d = json.load(open("android/app/google-services.json"))
+              ok = any(c["client_info"]["android_client_info"]["package_name"] == "com.cbt.jambixo"
+                       for c in d["client"])
+          except Exception:
+              ok = False
+          sys.exit(0 if ok else 1)
+          PY
+          then
+            echo "::error::GOOGLE_SERVICES_JSON is not valid JSON or has no client for package com.cbt.jambixo"
+            rm -f android/app/google-services.json
+            exit 1
+          fi
+          echo "[OK] google-services.json restored and verified"
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze project
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Build signed APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for i in 1 2 3; do
+            flutter build apk --release && exit 0
+            echo "Attempt $i failed, retrying in 60s..."; sleep 60
+          done
+          exit 1
+
+      - name: Build signed AAB
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for i in 1 2 3; do
+            flutter build appbundle --release && exit 0
+            echo "Attempt $i failed, retrying in 60s..."; sleep 60
+          done
+          exit 1
+
+      # Fails the run if the APK ended up signed with the debug key, and prints
+      # the signing certificate fingerprint so you can compare it with Play Console.
+      - name: Verify APK signature
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::warning::apksigner not found, skipping signature check"
+            exit 0
+          fi
+          OUT=$("$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk)
+          echo "$OUT"
+          if grep -qi "Android Debug" <<< "$OUT"; then
+            echo "::error::Release APK is signed with the DEBUG key"
+            exit 1
+          fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: jambixo-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: jambixo-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+      - name: Remove secret files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" android/app/google-services.json

@@ -1,0 +1,16 @@
+# Jambex Analysis Options
+# This version removes external dependencies to prevent "file not found" errors.
+
+linter:
+  rules:
+    - avoid_print
+    - prefer_const_constructors
+    - prefer_final_fields
+    - camel_case_types
+    - library_names
+    - library_prefixes
+    - non_constant_identifier_names
+    - slash_for_doc_comments
+    - type_init_formals
+    - unnecessary_const
+    - unnecessary_new
