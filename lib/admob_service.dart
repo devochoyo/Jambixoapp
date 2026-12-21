@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 class AdmobService {
-  static const String bannerAdUnitId = 'ca-app-pub-5306468694720525/5533429321';
+  static const String bannerAdUnitId = 'ca-app-pub-2235213111149610/7546177743';
 
   static const String interstitialAdUnitId =
-      'ca-app-pub-5306468694720525/6326535192';
+      'ca-app-pub-2235213111149610/4181647809';
 
-  // TODO: Replace with your real rewarded ad unit ID from AdMob console
   static const String rewardedAdUnitId =
-      'ca-app-pub-5306468694720525/9056661736';
+      'ca-app-pub-2235213111149610/4753006797';
 
   static Future<void> initialize() async {
     try {
