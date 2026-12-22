@@ -301,7 +301,7 @@ class _ExamCalculatorState extends State<ExamCalculator> {
               height: 48,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF006837),
+                  backgroundColor: const Color(0xFF0D4D2B),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
                 ),

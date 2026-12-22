@@ -1,7 +1,7 @@
 name: Jambixo
 description: A JAMB Practice Offline App.
 publish_to: 'none'
-version: 1.0.6+25
+version: 1.0.7+26
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -26,3 +26,18 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logo.png
+    - assets/logo_mark.png
+    - assets/students.png
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/PlusJakartaSans-ExtraBold.ttf
+          weight: 800

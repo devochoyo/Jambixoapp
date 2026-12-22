@@ -20,6 +20,7 @@ import '../models/exam_state.dart';
 import 'exam.dart';
 import 'practice.dart';
 import '../analytics_service.dart';
+import '../theme.dart';
 
 class SelectionScreen extends StatefulWidget {
   const SelectionScreen({super.key});
@@ -85,277 +86,390 @@ class _SelectionScreenState extends State<SelectionScreen> {
   @override
   Widget build(BuildContext context) {
     final bool canStart = selected.length == 4;
+    final double extra = statusExtra(context);
+    final double bottomInset = MediaQuery.of(context).padding.bottom;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
-        title: const Text(
-          "Subject Selection",
-          style: TextStyle(
-              color: Colors.black, fontWeight: FontWeight.bold, fontSize: 22),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: Chip(
-              label: Text("${selected.length}/4",
-                  style: const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.bold)),
-              backgroundColor: const Color(0xFF006837),
-            ),
-          )
-        ],
-      ),
+      backgroundColor: JX.green,
+      resizeToAvoidBottomInset: false,
       body: Column(
         children: [
-          // Search Bar
+          // ====================== HEADER ======================
           Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                      color: Colors.black.withAlpha(13),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4))
-                ],
-              ),
-              child: TextField(
-                controller: _searchController,
-                onChanged: _filterSearch,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search_rounded, color: Colors.grey),
-                  hintText: "Search your subjects...",
-                  hintStyle: TextStyle(color: Colors.grey),
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 15),
-                ),
-              ),
-            ),
-          ),
-
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text("Available Subjects",
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.blueGrey)),
-            ),
-          ),
-
-          // Subjects List
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: filteredSubjects.length,
-              itemBuilder: (context, index) {
-                final sub = filteredSubjects[index];
-                final isSelected = selected.contains(sub);
-
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: InkWell(
-                    onTap: () => toggleSubject(sub),
-                    borderRadius: BorderRadius.circular(16),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(24, 54.7 + extra, 24, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        "Choose subjects",
+                        style: jx(28, FontWeight.w800, Colors.white,
+                            ls: -0.84, height: 1.2),
+                      ),
+                    ),
+                    Container(
+                      height: 32,
+                      constraints: const BoxConstraints(minWidth: 53),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: isSelected
-                            ? const Color(0xFF006837).withAlpha(13)
-                            : Colors.white,
+                        color: JX.gold,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isSelected
-                              ? const Color(0xFF006837)
-                              : Colors.transparent,
-                          width: 2,
+                      ),
+                      child: Text(
+                        "${selected.length}/4",
+                        style: jx(17, FontWeight.w800, JX.green, ls: 0.2),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  "Pick the 4 subjects you want to practise.",
+                  style: jx(14, FontWeight.w500,
+                      Colors.white.withOpacity(0.82),
+                      ls: 0, height: 1.3),
+                ),
+                const SizedBox(height: 19.5),
+                Row(
+                  children: List.generate(4, (i) {
+                    return Expanded(
+                      child: Container(
+                        height: 4.5,
+                        margin: EdgeInsets.only(right: i == 3 ? 0 : 6),
+                        decoration: BoxDecoration(
+                          color: i < selected.length
+                              ? JX.gold
+                              : Colors.white.withOpacity(0.25),
+                          borderRadius: BorderRadius.circular(3),
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                              color: Colors.black.withAlpha(8),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2))
-                        ],
+                      ),
+                    );
+                  }),
+                ),
+                const SizedBox(height: 25.3),
+              ],
+            ),
+          ),
+
+          // ====================== BODY PANEL ======================
+          Expanded(
+            child: Container(
+              decoration: const BoxDecoration(
+                color: JX.bg,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+              ),
+              child: Column(
+                children: [
+                  // Search Bar
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 21, 20, 0),
+                    child: Container(
+                      height: 46.5,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: JX.border),
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? const Color(0xFF006837)
-                                  : Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(
-                              _getIconForSubject(sub),
-                              color: isSelected ? Colors.white : Colors.grey,
-                              size: 20,
-                            ),
-                          ),
                           const SizedBox(width: 16),
-                          Text(
-                            sub,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? const Color(0xFF006837)
-                                  : Colors.black87,
+                          const Icon(Icons.search_rounded,
+                              size: 22, color: JX.placeholder),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: _searchController,
+                              onChanged: _filterSearch,
+                              style: jx(15, FontWeight.w500, JX.ink),
+                              cursorColor: JX.green,
+                              decoration: InputDecoration(
+                                hintText: "Search subjects",
+                                hintStyle: jx(
+                                    15, FontWeight.w400, JX.placeholder),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                isDense: true,
+                                contentPadding:
+                                    const EdgeInsets.symmetric(vertical: 14),
+                              ),
                             ),
                           ),
-                          const Spacer(),
-                          if (isSelected)
-                            const Icon(Icons.check_circle,
-                                color: Color(0xFF006837))
-                          else
-                            const Icon(Icons.add_circle_outline,
-                                color: Colors.grey),
+                          const SizedBox(width: 12),
                         ],
                       ),
                     ),
                   ),
-                );
-              },
+
+                  // Subjects List
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(20, 14.7, 20, 24),
+                          itemCount: filteredSubjects.length,
+                          itemBuilder: (context, index) {
+                            final sub = filteredSubjects[index];
+                            final isSelected = selected.contains(sub);
+                            return _buildSubjectCard(sub, isSelected);
+                          },
+                        ),
+                        // Soft fade above the bottom bar
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: 28,
+                          child: IgnorePointer(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    JX.bg.withOpacity(0),
+                                    JX.bg.withOpacity(0.95),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Bottom Action Area
+                  Container(
+                    padding: EdgeInsets.fromLTRB(
+                        24, 20, 24, 20 + clampD(bottomInset, 9, 40)),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(28)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Color(0x14000000),
+                          blurRadius: 20,
+                          offset: Offset(0, -4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          canStart
+                              ? "4 of 4 subjects selected"
+                              : "Select ${4 - selected.length} more subject${4 - selected.length > 1 ? 's' : ''} to proceed",
+                          style: jx(14, FontWeight.w600,
+                              canStart ? JX.ok : JX.amber,
+                              ls: -0.2, height: 1.3),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          decoration: canStart
+                              ? BoxDecoration(
+                                  borderRadius: BorderRadius.circular(18),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: JX.green.withOpacity(0.22),
+                                      blurRadius: 18,
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ],
+                                )
+                              : null,
+                          child: JXButton(
+                            label: "Continue to exam",
+                            height: 56,
+                            radius: 18,
+                            fontSize: 16.5,
+                            letterSpacing: 0,
+                            onPressed:
+                                canStart ? () => _showModeSelectionDialog() : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-
-          // Bottom Action Area
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-              boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 20)],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (!canStart)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Text(
-                      "Select ${4 - selected.length} more subject${4 - selected.length > 1 ? 's' : ''} to proceed",
-                      style: TextStyle(
-                          color: Colors.orange.shade800,
-                          fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF006837),
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: Colors.grey.shade300,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16)),
-                      elevation: 0,
-                    ),
-                    onPressed:
-                        canStart ? () => _showModeSelectionDialog() : null,
-                    child: const Text(
-                      "CONTINUE TO EXAM",
-                      style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.2),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          )
         ],
       ),
     );
   }
 
-  void _showModeSelectionDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: true,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Container(
-          padding: const EdgeInsets.all(28),
+  Widget _buildSubjectCard(String sub, bool isSelected) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        onTap: () => toggleSubject(sub),
+        borderRadius: BorderRadius.circular(18),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: 62,
+          padding: const EdgeInsets.fromLTRB(12, 0, 16, 0),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withAlpha(40),
-                blurRadius: 30,
-                offset: const Offset(0, 10),
-              ),
-            ],
+            color: isSelected ? JX.mint : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isSelected ? JX.green : JX.border,
+              width: isSelected ? 1.5 : 1,
+            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: Row(
             children: [
-              const Icon(Icons.school_rounded,
-                  size: 48, color: Color(0xFF006837)),
-              const SizedBox(height: 16),
-              const Text(
-                "Choose Exam Mode",
-                style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: isSelected ? JX.green : JX.tile,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  _getIconForSubject(sub),
+                  color: isSelected ? Colors.white : const Color(0xFF5B7266),
+                  size: 21,
+                ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                "How would you like to take this exam?",
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, color: Colors.grey.shade600),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Text(
+                  sub,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: jx(16.5, FontWeight.w700,
+                      isSelected ? JX.green : JX.ink,
+                      ls: -0.4),
+                ),
               ),
-              const SizedBox(height: 32),
-              _buildModeButton(
-                title: "Exam Mode",
-                subtitle: "Full timed exam with final result only",
-                icon: Icons.timer_outlined,
-                color: const Color(0xFF006837),
-                onTap: () {
-                  Navigator.pop(context);
-                  _startExam(isPractice: false);
-                },
-              ),
-              const SizedBox(height: 16),
-              _buildModeButton(
-                title: "Practice Mode",
-                subtitle: "Instant feedback after each question",
-                icon: Icons.check_circle_outline,
-                color: const Color(0xFF00A86B),
-                onTap: () {
-                  Navigator.pop(context);
-                  _startExam(isPractice: true);
-                },
-              ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text("Cancel",
-                    style: TextStyle(color: Colors.grey.shade600)),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isSelected ? JX.green : Colors.transparent,
+                  border: isSelected
+                      ? null
+                      : Border.all(color: const Color(0xFFC5D2CA), width: 1.5),
+                ),
+                child: Icon(
+                  isSelected ? Icons.check_rounded : Icons.add_rounded,
+                  size: 17,
+                  color: isSelected ? Colors.white : JX.placeholder,
+                ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  void _showModeSelectionDialog() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      barrierColor: JX.scrim,
+      elevation: 0,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+      builder: (sheetContext) {
+        final double bottomInset = MediaQuery.of(sheetContext).padding.bottom;
+        return SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(24, 12, 24, 14 + clampD(bottomInset, 8, 40)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 44,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: JX.handle,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 21.5),
+                Image.asset(
+                  'assets/logo_mark.png',
+                  height: 46.5,
+                  color: JX.green,
+                  colorBlendMode: BlendMode.srcIn,
+                  errorBuilder: (context, error, stackTrace) {
+                    return const Icon(Icons.school_rounded,
+                        size: 44, color: JX.green);
+                  },
+                ),
+                const SizedBox(height: 17.8),
+                Text(
+                  "Choose exam mode",
+                  textAlign: TextAlign.center,
+                  style:
+                      jx(24, FontWeight.w800, const Color(0xFF0F1F16), ls: -0.9, height: 1.2),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  "How would you like to take this exam?",
+                  textAlign: TextAlign.center,
+                  style: jx(15, FontWeight.w500, const Color(0xFF5B7266),
+                      ls: -0.15, height: 1.3),
+                ),
+                const SizedBox(height: 23),
+                _buildModeButton(
+                  title: "Exam mode",
+                  subtitle: "Full timed exam with final result only",
+                  icon: Icons.timer_outlined,
+                  tileColor: const Color(0xFFEAF3ED),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _startExam(isPractice: false);
+                  },
+                ),
+                const SizedBox(height: 12),
+                _buildModeButton(
+                  title: "Practice mode",
+                  subtitle: "Instant feedback after each question",
+                  icon: Icons.check_circle_outline_rounded,
+                  tileColor: const Color(0xFFFCF0D2),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _startExam(isPractice: true);
+                  },
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 40,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(sheetContext),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      foregroundColor: const Color(0xFF5B7266),
+                    ),
+                    child: Text(
+                      "Cancel",
+                      style: jx(15.5, FontWeight.w600, const Color(0xFF5B7266),
+                          ls: -0.4),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -363,44 +477,53 @@ class _SelectionScreenState extends State<SelectionScreen> {
     required String title,
     required String subtitle,
     required IconData icon,
-    required Color color,
+    required Color tileColor,
     required VoidCallback onTap,
   }) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
       child: Container(
-        padding: const EdgeInsets.all(20),
+        height: 97,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
-          border: Border.all(color: color.withAlpha(80), width: 2),
+          color: Colors.white,
+          border: Border.all(color: const Color(0xFFD5E3DA), width: 1.5),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
-                  color: color.withAlpha(20), shape: BoxShape.circle),
-              child: Icon(icon, color: color, size: 28),
+                color: tileColor,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(icon, color: JX.green, size: 27),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 15),
             Expanded(
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title,
-                      style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87)),
-                  const SizedBox(height: 4),
-                  Text(subtitle,
-                      style:
-                          TextStyle(fontSize: 14, color: Colors.grey.shade600)),
+                  Text(
+                    title,
+                    style: jx(18, FontWeight.w800, const Color(0xFF0F1F16),
+                        ls: -0.3, height: 1.2),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: jx(14, FontWeight.w500, const Color(0xFF5B7266),
+                        ls: -0.3, height: 1.35),
+                  ),
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios_rounded, color: color, size: 20),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right_rounded, color: JX.green, size: 26),
           ],
         ),
       ),
@@ -481,36 +604,5 @@ class _SelectionScreenState extends State<SelectionScreen> {
     }
   }
 
-  IconData _getIconForSubject(String name) {
-    switch (name) {
-      case "Physics":
-        return Icons.bolt;
-      case "Chemistry":
-        return Icons.science;
-      case "Biology":
-        return Icons.biotech;
-      case "Mathematics":
-        return Icons.functions;
-      case "Use of English":
-        return Icons.menu_book;
-      case "Economics":
-        return Icons.pie_chart;
-      case "Government":
-        return Icons.account_balance;
-      case "Geography":
-        return Icons.public;
-      case "Commerce":
-        return Icons.store;
-      case "CRS":
-        return Icons.church;
-      case "IRS":
-        return Icons.mosque;
-      case "Literature":
-        return Icons.history_edu;
-      case "Agricultural Science":
-        return Icons.agriculture;
-      default:
-        return Icons.book;
-    }
-  }
+  IconData _getIconForSubject(String name) => subjectIcon(name);
 }

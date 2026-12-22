@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'screens/dashboard.dart';
 import 'admob_service.dart';
 import 'analytics_service.dart';
 import 'firebase_options.dart';
 import 'purchase_service.dart';
+import 'theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,12 +40,14 @@ class JambixoApp extends StatelessWidget {
       title: 'Jambixo',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        primaryColor: const Color(0xFF006837),
+        fontFamily: JX.fontFamily,
+        fontFamilyFallback: const ['Roboto'],
+        primaryColor: JX.green,
+        scaffoldBackgroundColor: JX.bg,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF006837),
-          primary: const Color(0xFF006837),
+          seedColor: JX.green,
+          primary: JX.green,
         ),
-        textTheme: GoogleFonts.latoTextTheme(),
         useMaterial3: true,
       ),
       // Every Navigator screen push is automatically logged as screen_view

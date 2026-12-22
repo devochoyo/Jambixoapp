@@ -1,6 +1,7 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'selection.dart';
+import '../theme.dart';
 import '../widgets/remove_ads_button.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -8,194 +9,200 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final MediaQueryData mq = MediaQuery.of(context);
+    final double width = mq.size.width;
+    final double statusTop = math.max(mq.padding.top, 24.0);
+    final double bottomPad = math.max(61.0, 28 + mq.padding.bottom);
+
+    // Bottom white sheet: 26 top padding + 20 row + 18 gap + 55 button.
+    final double sheetHeight = 26 + 20 + 18 + 55 + bottomPad;
+
+    // Students photo (1170 x 1206) is shown full-width, sitting on the sheet.
+    final double photoHeight = width * 1206 / 1170;
+
     return Scaffold(
-      // Transparent AppBar so it blends with the gradient background
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: const [
-          RemoveAdsButton(),
-        ],
-      ),
-      extendBodyBehindAppBar: true,
-      // Soft gradient background for a premium feel
-      body: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              const Color(0xFF006837).withOpacity(0.05),
-              Colors.white,
-            ],
+      backgroundColor: JX.green,
+      body: Stack(
+        children: [
+          // ── Decorative circles ──────────────────────────────────────────
+          Positioned(
+            left: (width - 420) / 2,
+            bottom: sheetHeight + 44,
+            child: Container(
+              width: 420,
+              height: 420,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.045),
+                  width: 1,
+                ),
+              ),
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 30.0),
-            child: Column(
-              children: [
-                const Spacer(),
+          Positioned(
+            left: (width - 336) / 2,
+            bottom: sheetHeight + 42,
+            child: Container(
+              width: 336,
+              height: 336,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: JX.greenCircle,
+              ),
+            ),
+          ),
 
-                // Logo Section with subtle shadow
-                Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF006837).withOpacity(0.1),
-                        blurRadius: 30,
-                        spreadRadius: 10,
-                      )
-                    ],
-                  ),
-                  child: Image.asset(
-                    'assets/logo.png',
-                    height: 140,
-                    errorBuilder: (context, error, stackTrace) {
-                      return const Icon(
-                        Icons.auto_stories_rounded,
-                        size: 100,
-                        color: Color(0xFF006837),
-                      );
-                    },
-                  ),
-                ),
+          // ── Students photo ──────────────────────────────────────────────
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: sheetHeight,
+            height: photoHeight,
+            child: Image.asset(
+              'assets/students.png',
+              fit: BoxFit.fitWidth,
+              alignment: Alignment.bottomCenter,
+              errorBuilder: (context, error, stackTrace) =>
+                  const SizedBox.shrink(),
+            ),
+          ),
 
-                const SizedBox(height: 32),
-
-                // Welcome Text
-                Text(
-                  "Jambixo",
-                  style: GoogleFonts.poppins(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1A1A1A),
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  "Practice jamb questions offline",
-                  style: GoogleFonts.inter(
-                    fontSize: 16,
-                    color: Colors.black45,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-
-                const SizedBox(height: 48),
-
-                // Feature Grid - Makes the app look more "Full-Featured"
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildFeatureIcon(Icons.wifi_off_rounded, "100% Offline"),
-                    _buildFeatureIcon(Icons.timer_outlined, "Timed Exam"),
-                    _buildFeatureIcon(Icons.analytics_outlined, "Real Results"),
-                  ],
-                ),
-
-                const Spacer(),
-
-                // Instruction Card
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: Colors.black.withOpacity(0.05)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.03),
-                        blurRadius: 20,
-                        offset: const Offset(0, 10),
-                      )
-                    ],
-                  ),
-                  child: Text(
-                    "Ready to practice? Select 4 subjects and start the real JAMB practice exam.",
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
-                      color: Colors.black54,
-                      height: 1.5,
+          // ── Logo + headline ─────────────────────────────────────────────
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(24, statusTop + 22.5, 24, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Image.asset(
+                      'assets/logo_mark.png',
+                      height: 54.6,
+                      errorBuilder: (context, error, stackTrace) {
+                        return const Icon(
+                          Icons.auto_stories_rounded,
+                          size: 48,
+                          color: Colors.white,
+                        );
+                      },
                     ),
                   ),
-                ),
-
-                const SizedBox(height: 32),
-
-                // Primary Action Button
-                GestureDetector(
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (context) => const SelectionScreen()),
-                  ),
-                  child: Container(
-                    width: double.infinity,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF006837),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF006837).withOpacity(0.3),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        )
+                  const SizedBox(height: 10.6),
+                  Text.rich(
+                    TextSpan(
+                      style: jx(36, FontWeight.w800, Colors.white,
+                          ls: -1.5, height: 1.05),
+                      children: const [
+                        TextSpan(text: 'Practice JAMB\nquestions '),
+                        TextSpan(
+                          text: 'for free.',
+                          style: TextStyle(color: JX.gold),
+                        ),
                       ],
                     ),
-                    child: const Center(
-                      child: Text(
-                        "GET STARTED",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.5,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Timed practice that builds speed and confidence before exam day.',
+                    style: jx(
+                      15,
+                      FontWeight.w400,
+                      Colors.white.withOpacity(0.82),
+                      ls: -0.1,
+                      height: 1.47,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // ── Remove ads pill ─────────────────────────────────────────────
+          Positioned(
+            top: statusTop + 4,
+            right: 20,
+            child: const RemoveAdsButton(),
+          ),
+
+          // ── Bottom sheet ────────────────────────────────────────────────
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: sheetHeight,
+            child: Container(
+              padding: EdgeInsets.fromLTRB(24, 26, 24, bottomPad),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+              ),
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 20,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const _CheckItem('No activation required'),
+                        const SizedBox(width: 22),
+                        const _CheckItem('100% free'),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: JX.green.withOpacity(0.22),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: JXButton(
+                      label: 'Get started',
+                      height: 55,
+                      radius: 18,
+                      fontSize: 17.5,
+                      letterSpacing: -0.4,
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const SelectionScreen(),
                         ),
                       ),
                     ),
                   ),
-                ),
-
-                const SizedBox(height: 40),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
+}
 
-  Widget _buildFeatureIcon(IconData icon, String label) {
-    return Column(
+class _CheckItem extends StatelessWidget {
+  final String text;
+  const _CheckItem(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 10,
-              )
-            ],
-          ),
-          child: Icon(icon, color: const Color(0xFF006837), size: 24),
-        ),
-        const SizedBox(height: 8),
+        const Icon(Icons.check_rounded, size: 18, color: JX.ok),
+        const SizedBox(width: 8),
         Text(
-          label,
-          style: GoogleFonts.inter(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: Colors.black87,
-          ),
+          text,
+          style: jx(13.5, FontWeight.w500, JX.muted, ls: -0.2),
         ),
       ],
     );
