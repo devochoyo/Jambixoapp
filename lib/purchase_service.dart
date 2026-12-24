@@ -43,6 +43,13 @@ class PurchaseService {
     _adsRemoved = prefs.getBool(_prefKey) ?? false;
     adsRemovedNotifier.value = _adsRemoved;
 
+    // The store can be slow, so don't hold up app startup waiting for it.
+    unawaited(_connectStore().catchError((Object e) {
+      debugPrint('IAP setup failed: $e');
+    }));
+  }
+
+  Future<void> _connectStore() async {
     // 2. Check store availability.
     _storeAvailable = await _iap.isAvailable();
     if (!_storeAvailable) return;
