@@ -32,10 +32,6 @@
             android:name="flutterEmbedding"
             android:value="2" />
 
-        <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-2235213111149610~8892025379" />
-
     </application>
 
     <!-- Required for ProcessTextPlugin -->

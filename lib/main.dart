@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'screens/dashboard.dart';
-import 'admob_service.dart';
+import 'ad_service.dart';
 import 'analytics_service.dart';
 import 'firebase_options.dart';
 import 'purchase_service.dart';
@@ -22,8 +22,8 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // Initialize AdMob in the background to avoid blocking the main thread during startup
-  AdmobService.initialize();
+  // Initialize LevelPlay in the background to avoid blocking the main thread during startup
+  AdService.initialize();
 
   // Initialize IAP service (loads cached purchase status + restores from Play)
   await PurchaseService.instance.initialize();

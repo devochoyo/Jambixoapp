@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../models/exam_state.dart';
 import '../widgets/calculator.dart';
 import 'results.dart';
-import '../admob_service.dart';
+import '../ad_service.dart';
 import '../analytics_service.dart';
 import '../purchase_service.dart';
 import '../theme.dart';
@@ -25,12 +24,8 @@ class _ExamScreenState extends State<ExamScreen> {
   int _start = 7200; // 2 hours in seconds
   final int _totalSeconds = 7200;
 
-  // ====================== ADMOB VARIABLES ======================
-  BannerAd? _bannerAd;
-  bool _isBannerLoaded = false;
-
-  InterstitialAd? _interstitialAd;
-  bool _isInterstitialLoaded = false;
+  // ====================== ADS ======================
+  final InterstitialController _interstitial = InterstitialController();
 
   @override
   void initState() {
@@ -40,11 +35,13 @@ class _ExamScreenState extends State<ExamScreen> {
 
     // Only load ads if the user hasn't purchased "Remove Ads".
     if (!PurchaseService.instance.adsRemoved) {
-      _loadInterstitialAd();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _loadBannerAd();
-      });
+      _interstitial.start();
+      AdService.ready.addListener(_onAdsReady);
     }
+  }
+
+  void _onAdsReady() {
+    if (mounted) setState(() {});
   }
 
   void startTimer() {
@@ -61,88 +58,16 @@ class _ExamScreenState extends State<ExamScreen> {
   @override
   void dispose() {
     _timer.cancel();
-    _bannerAd?.dispose();
-    _interstitialAd?.dispose();
+    AdService.ready.removeListener(_onAdsReady);
+    _interstitial.dispose();
     super.dispose();
-  }
-
-  // ====================== ADMOB: LOAD BANNER ======================
-  Future<void> _loadBannerAd() async {
-    final size = await AdmobService.getAdaptiveBannerSize(context);
-    if (size == null) return;
-
-    _bannerAd = BannerAd(
-      adUnitId: AdmobService.bannerAdUnitId,
-      size: size,
-      request: const AdRequest(),
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          setState(() => _isBannerLoaded = true);
-        },
-        onAdFailedToLoad: (ad, error) {
-          ad.dispose();
-          setState(() {
-            _bannerAd = null;
-            _isBannerLoaded = false;
-          });
-        },
-      ),
-    );
-
-    await _bannerAd!.load();
-  }
-
-  // ====================== ADMOB: LOAD INTERSTITIAL ======================
-  void _loadInterstitialAd() {
-    InterstitialAd.load(
-      adUnitId: AdmobService.interstitialAdUnitId,
-      request: const AdRequest(),
-      adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) {
-          setState(() {
-            _interstitialAd = ad;
-            _isInterstitialLoaded = true;
-          });
-        },
-        onAdFailedToLoad: (error) {
-          setState(() {
-            _interstitialAd = null;
-            _isInterstitialLoaded = false;
-          });
-          Future.delayed(const Duration(seconds: 2), _loadInterstitialAd);
-        },
-      ),
-    );
   }
 
   // ====================== SHOW INTERSTITIAL ======================
   void _showInterstitialAd() {
-    if (_interstitialAd == null) {
-      submitExam();
-      return;
-    }
-
-    _interstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (ad) {
-        ad.dispose();
-        setState(() {
-          _interstitialAd = null;
-          _isInterstitialLoaded = false;
-        });
-        submitExam();
-        _loadInterstitialAd();
-      },
-      onAdFailedToShowFullScreenContent: (ad, error) {
-        ad.dispose();
-        setState(() {
-          _interstitialAd = null;
-          _isInterstitialLoaded = false;
-        });
-        submitExam();
-      },
-    );
-
-    _interstitialAd!.show();
+    _interstitial.show(() {
+      if (mounted) submitExam();
+    });
   }
 
   void submitExam() {
@@ -202,7 +127,7 @@ class _ExamScreenState extends State<ExamScreen> {
     final int answeredHere = currentSession.questions
         .where((q) => q.selectedOptionIndex != null)
         .length;
-    final bool showAd = _isBannerLoaded && _bannerAd != null;
+    final bool showAd = AdService.ready.value && !PurchaseService.instance.adsRemoved;
 
     return Scaffold(
       backgroundColor: JX.bg,
@@ -297,14 +222,7 @@ class _ExamScreenState extends State<ExamScreen> {
 
           // ====================== BANNER AD ======================
           if (showAd)
-            AdStrip(
-              height: _bannerAd!.size.height.toDouble(),
-              ad: SizedBox(
-                width: _bannerAd!.size.width.toDouble(),
-                height: _bannerAd!.size.height.toDouble(),
-                child: AdWidget(ad: _bannerAd!),
-              ),
-            ),
+            const AdStrip(height: 50, ad: BannerStrip()),
         ],
       ),
     );
@@ -321,9 +239,7 @@ class _ExamScreenState extends State<ExamScreen> {
 
     if (!confirmed || !mounted) return;
 
-    if (!PurchaseService.instance.adsRemoved &&
-        _isInterstitialLoaded &&
-        _interstitialAd != null) {
+    if (!PurchaseService.instance.adsRemoved) {
       _showInterstitialAd();
     } else {
       submitExam();

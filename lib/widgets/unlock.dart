@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../ad_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ExplanationAccessManager  –  persisted via shared_preferences
@@ -214,33 +214,28 @@ class _NoInternetSheet extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Shows the unlock dialog and waits for the user to act.
-/// [rewardedAdLoader] is called each time the dialog needs a fresh ad check.
 Future<void> showUnlockAdDialog(
   BuildContext context, {
-  required RewardedAd? rewardedAd,
+  required RewardedController rewarded,
   required VoidCallback onUnlocked,
-  required VoidCallback onAdConsumed,
 }) async {
   await showDialog(
     context: context,
     barrierDismissible: true,
     builder: (_) => _UnlockAdDialog(
-      rewardedAd: rewardedAd,
+      rewarded: rewarded,
       onUnlocked: onUnlocked,
-      onAdConsumed: onAdConsumed,
     ),
   );
 }
 
 class _UnlockAdDialog extends StatefulWidget {
-  final RewardedAd? rewardedAd;
+  final RewardedController rewarded;
   final VoidCallback onUnlocked;
-  final VoidCallback onAdConsumed;
 
   const _UnlockAdDialog({
-    required this.rewardedAd,
+    required this.rewarded,
     required this.onUnlocked,
-    required this.onAdConsumed,
   });
 
   @override
@@ -248,50 +243,21 @@ class _UnlockAdDialog extends StatefulWidget {
 }
 
 class _UnlockAdDialogState extends State<_UnlockAdDialog> {
-  // We track a local copy so we can update the button when the ad arrives.
-  RewardedAd? _ad;
-
-  @override
-  void initState() {
-    super.initState();
-    _ad = widget.rewardedAd;
-  }
-
-  @override
-  void didUpdateWidget(_UnlockAdDialog oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.rewardedAd != oldWidget.rewardedAd) {
-      setState(() => _ad = widget.rewardedAd);
-    }
-  }
-
   void _watchAd() {
-    if (_ad == null) return;
-
-    _ad!.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (ad) {
-        ad.dispose();
-        widget.onAdConsumed();
-      },
-      onAdFailedToShowFullScreenContent: (ad, error) {
-        ad.dispose();
-        widget.onAdConsumed();
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Couldn't show the ad. Please try again."),
-              backgroundColor: Colors.redAccent,
-            ),
-          );
-        }
-      },
-    );
-
-    _ad!.show(
-      onUserEarnedReward: (_, reward) async {
+    widget.rewarded.show(
+      onReward: () async {
         await ExplanationAccessManager.grantAdUnlock();
         if (mounted) Navigator.of(context).pop();
         widget.onUnlocked();
+      },
+      onFailed: () {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Couldn't show the ad. Please try again."),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
       },
     );
   }
@@ -392,9 +358,11 @@ class _UnlockAdDialogState extends State<_UnlockAdDialog> {
             SizedBox(
               width: double.infinity,
               height: (width * 0.14).clamp(48.0, 58.0),
-              child: ElevatedButton.icon(
-                onPressed: _ad != null ? _watchAd : null,
-                icon: _ad == null
+              child: ValueListenableBuilder<bool>(
+                valueListenable: widget.rewarded.isLoaded,
+                builder: (context, loaded, _) => ElevatedButton.icon(
+                onPressed: loaded ? _watchAd : null,
+                icon: !loaded
                     ? const SizedBox(
                         width: 18,
                         height: 18,
@@ -405,7 +373,7 @@ class _UnlockAdDialogState extends State<_UnlockAdDialog> {
                       )
                     : const Icon(Icons.play_circle_fill_rounded),
                 label: Text(
-                  _ad != null ? "Watch Ad" : "Loading Ad…",
+                  loaded ? "Watch Ad" : "Loading Ad…",
                   style: TextStyle(
                     fontSize: btnTS.clamp(15, 18),
                     fontWeight: FontWeight.w600,
@@ -421,6 +389,7 @@ class _UnlockAdDialogState extends State<_UnlockAdDialog> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18)),
                 ),
+              ),
               ),
             ),
 

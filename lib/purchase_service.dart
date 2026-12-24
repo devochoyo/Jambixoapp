@@ -12,7 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// • The purchase status is also cached locally in SharedPreferences so the
 ///   app works offline after the first purchase.
 /// • Call [PurchaseService.instance.initialize()] once in main() after
-///   Firebase / AdMob init.
+///   Firebase / LevelPlay init.
 /// • Listen to [adsRemoved] to reactively hide/show ads anywhere in the app.
 class PurchaseService {
   PurchaseService._();

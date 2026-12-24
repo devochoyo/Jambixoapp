@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../models/exam_state.dart';
 import '../widgets/calculator.dart';
 import '../widgets/unlock.dart';
 import 'results.dart';
-import '../admob_service.dart';
+import '../ad_service.dart';
 import '../purchase_service.dart';
 import '../theme.dart';
 import '../widgets/exam_ui.dart';
@@ -24,15 +23,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
   late Timer _timer;
   int _start = 7200; // 2 hours in seconds
 
-  // ====================== ADMOB VARIABLES ======================
-  BannerAd? _bannerAd;
-  bool _isBannerLoaded = false;
-
-  InterstitialAd? _interstitialAd;
-  bool _isInterstitialLoaded = false;
-
-  // ====================== REWARDED AD (for explanations) ======================
-  RewardedAd? _rewardedAd;
+  // ====================== ADS ======================
+  final InterstitialController _interstitial = InterstitialController();
+  final RewardedController _rewarded = RewardedController();
 
   // Explanation to show once the user earns the reward
   String? _pendingExplanation;
@@ -48,12 +41,14 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
     // Only load ads if the user hasn't purchased "Remove Ads".
     if (!PurchaseService.instance.adsRemoved) {
-      _loadInterstitialAd();
-      _loadRewardedAd();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _loadBannerAd();
-      });
+      _interstitial.start();
+      _rewarded.start();
+      AdService.ready.addListener(_onAdsReady);
     }
+  }
+
+  void _onAdsReady() {
+    if (mounted) setState(() {});
   }
 
   void startTimer() {
@@ -70,110 +65,17 @@ class _PracticeScreenState extends State<PracticeScreen> {
   @override
   void dispose() {
     _timer.cancel();
-    _bannerAd?.dispose();
-    _interstitialAd?.dispose();
-    _rewardedAd?.dispose();
+    AdService.ready.removeListener(_onAdsReady);
+    _interstitial.dispose();
+    _rewarded.dispose();
     super.dispose();
-  }
-
-  // ====================== ADMOB: LOAD BANNER ======================
-  Future<void> _loadBannerAd() async {
-    final size = await AdmobService.getAdaptiveBannerSize(context);
-    if (size == null) return;
-
-    _bannerAd = BannerAd(
-      adUnitId: AdmobService.bannerAdUnitId,
-      size: size,
-      request: const AdRequest(),
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          setState(() => _isBannerLoaded = true);
-        },
-        onAdFailedToLoad: (ad, error) {
-          ad.dispose();
-          setState(() {
-            _bannerAd = null;
-            _isBannerLoaded = false;
-          });
-        },
-      ),
-    );
-
-    await _bannerAd!.load();
-  }
-
-  // ====================== ADMOB: LOAD INTERSTITIAL ======================
-  void _loadInterstitialAd() {
-    InterstitialAd.load(
-      adUnitId: AdmobService.interstitialAdUnitId,
-      request: const AdRequest(),
-      adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) {
-          setState(() {
-            _interstitialAd = ad;
-            _isInterstitialLoaded = true;
-          });
-        },
-        onAdFailedToLoad: (error) {
-          setState(() {
-            _interstitialAd = null;
-            _isInterstitialLoaded = false;
-          });
-          Future.delayed(const Duration(seconds: 2), _loadInterstitialAd);
-        },
-      ),
-    );
-  }
-
-  // ====================== ADMOB: LOAD REWARDED (for explanations) ======================
-  void _loadRewardedAd() {
-    RewardedAd.load(
-      adUnitId: AdmobService.rewardedAdUnitId,
-      request: const AdRequest(),
-      rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) {
-          setState(() {
-            _rewardedAd = ad;
-          });
-        },
-        onAdFailedToLoad: (error) {
-          setState(() {
-            _rewardedAd = null;
-          });
-          Future.delayed(const Duration(seconds: 5), _loadRewardedAd);
-        },
-      ),
-    );
   }
 
   // ====================== SHOW INTERSTITIAL ======================
   void _showInterstitialAd() {
-    if (_interstitialAd == null) {
-      submitExam();
-      return;
-    }
-
-    _interstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (ad) {
-        ad.dispose();
-        setState(() {
-          _interstitialAd = null;
-          _isInterstitialLoaded = false;
-        });
-        submitExam();
-        _loadInterstitialAd();
-      },
-      onAdFailedToShowFullScreenContent: (ad, error) {
-        ad.dispose();
-        setState(() {
-          _interstitialAd = null;
-          _isInterstitialLoaded = false;
-        });
-        submitExam();
-      },
-    );
-
-    _interstitialAd!.show();
+    _interstitial.show(() {
+      if (mounted) submitExam();
+    });
   }
 
   void submitExam() {
@@ -231,7 +133,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
     if (mounted) {
       await showUnlockAdDialog(
         context,
-        rewardedAd: _rewardedAd,
+        rewarded: _rewarded,
         onUnlocked: () {
           // grantAdUnlock() was already awaited inside _UnlockAdDialogState.
           // Just show the explanation — no free-quota counting needed.
@@ -239,11 +141,6 @@ class _PracticeScreenState extends State<PracticeScreen> {
             _revealExplanation(_pendingExplanation!);
             _pendingExplanation = null;
           }
-        },
-        onAdConsumed: () {
-          // Ad was dismissed (watched or skipped); reload for next session.
-          setState(() => _rewardedAd = null);
-          _loadRewardedAd();
         },
       );
     }
@@ -281,7 +178,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
     final int answeredHere = currentSession.questions
         .where((q) => q.selectedOptionIndex != null)
         .length;
-    final bool showAd = _isBannerLoaded && _bannerAd != null;
+    final bool showAd = AdService.ready.value && !PurchaseService.instance.adsRemoved;
 
     final bool hasExplanation = hasAnswered &&
         currentQuestion.isCalculative &&
@@ -401,14 +298,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
           // ====================== BANNER AD ======================
           if (showAd)
-            AdStrip(
-              height: _bannerAd!.size.height.toDouble(),
-              ad: SizedBox(
-                width: _bannerAd!.size.width.toDouble(),
-                height: _bannerAd!.size.height.toDouble(),
-                child: AdWidget(ad: _bannerAd!),
-              ),
-            ),
+            const AdStrip(height: 50, ad: BannerStrip()),
         ],
       ),
     );
@@ -425,9 +315,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
     if (!confirmed || !mounted) return;
 
-    if (!PurchaseService.instance.adsRemoved &&
-        _isInterstitialLoaded &&
-        _interstitialAd != null) {
+    if (!PurchaseService.instance.adsRemoved) {
       _showInterstitialAd();
     } else {
       submitExam();

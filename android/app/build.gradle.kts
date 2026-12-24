@@ -89,4 +89,8 @@ flutter {
 
 dependencies {
     implementation("com.google.android.material:material:1.12.0")
+    // Required by the LevelPlay SDK
+    implementation("com.google.android.gms:play-services-appset:16.0.2")
+    implementation("com.google.android.gms:play-services-ads-identifier:18.0.1")
+    implementation("com.google.android.gms:play-services-basement:18.1.0")
 }
