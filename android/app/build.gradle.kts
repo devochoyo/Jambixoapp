@@ -97,4 +97,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-appset:16.0.2")
     implementation("com.google.android.gms:play-services-ads-identifier:18.0.1")
     implementation("com.google.android.gms:play-services-basement:18.1.0")
+
+    // Unity Ads network for LevelPlay (the adapter brings in the Unity Ads SDK)
+    implementation("com.unity3d.ads-mediation:unityads-adapter:5.17.0")
 }

@@ -8,3 +8,10 @@
 -dontwarn com.ironsource.mediationsdk.**
 -dontwarn com.ironsource.adapters.**
 -keepattributes JavascriptInterface
+
+# Unity Ads
+-keep class com.unity3d.ads.** { *; }
+-keep class com.unity3d.services.** { *; }
+-keep class com.ironsource.** { *; }
+-dontwarn com.unity3d.services.**
+-dontwarn com.google.ar.core.**
